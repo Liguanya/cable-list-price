@@ -1283,7 +1283,7 @@
       if (item.warn) tr.className = 'row-warn';
       tr.innerHTML =
         '<td>' + item.index + '</td>' +
-        '<td>' + item.listCode + '</td>' +
+        '<td>' + (item.listCode12 || item.listCode) + '</td>' +
         '<td class="cell-name" title="' + escapeHtml(item.name) + '">' + escapeHtml(item.name) + '</td>' +
         '<td>' + layCell(item) + '</td>' +
         '<td>' + escapeHtml(item.model || '—') + '</td>' +
@@ -1346,7 +1346,7 @@
     // A序号 B清单编码 C项目名称 D定额编码 E定额名称 F主材价格 G数量 H项目特征
     var wsData = [['序号', '清单编码', '项目名称', '定额编码', '定额名称', '主材价格', '数量', '项目特征']];
     data.forEach(function (it) {
-      wsData.push([it.index, it.listCode, it.name, it.quotaCode, it.quotaName,
+      wsData.push([it.index, it.listCode12 || it.listCode, it.name, it.quotaCode, it.quotaName,
         it.price === null ? '' : num2(it.price), it.quantity, it.features]);
     });
     var total = data.reduce(function (s, d) { return s + (d.price === null ? 0 : d.price * d.quantity); }, 0);
@@ -1387,7 +1387,7 @@
       wsData.push([
         it.index, it.name, it.categoryLabel, it.material === '铝' ? '铝' : '铜', it.model, specVal,
         secVal, it.quantity,
-        it.listCode, '清单行', it.name, it.features, it.unit, it.quantity,
+        it.listCode12 || it.listCode, '清单行', it.name, it.features, it.unit, it.quantity,
         hasPrice && it.price !== null ? num2(it.price) : ''
       ]);
       // 第2行：定额行
@@ -1430,6 +1430,21 @@
   // ============================================================
   var exportData = [];
 
+  // 清单编码统一 12 位：9 位国标码 + 三位顺序号，同码按出现顺序 001/002 递增，异码各自 001
+  function annotateListCode12(data) {
+    if (!data || !data.length) return data;
+    var seq = {};
+    data.forEach(function (it) {
+      var c = String(it.listCode || '').trim();
+      if (!c) { it.listCode12 = c; return; }
+      if (!/^\d/.test(c)) { it.listCode12 = c; return; }
+      var base = c.length < 9 ? c + new Array(10 - c.length).join('0') : c.slice(0, 9);
+      seq[base] = (seq[base] || 0) + 1;
+      it.listCode12 = base + ('00' + seq[base]).slice(-3);
+    });
+    return data;
+  }
+
   function currentFormat() {
     return (document.querySelector('input[name="software"]:checked') || {}).value || 'guanglianda';
   }
@@ -1439,7 +1454,7 @@
 
   function refreshAll() {
     if (!window._rawAOA) return;
-    exportData = parseRows(window._rawAOA, currentPeriod(), currentFormat());
+    exportData = annotateListCode12(parseRows(window._rawAOA, currentPeriod(), currentFormat()));
     renderTable(exportData);
     var area = document.getElementById('resultArea');
     var btn = document.getElementById('btnGroup');
