@@ -223,7 +223,8 @@ th {
 }
 
 th.col-seq { min-width: 40px; }
-th.col-code { min-width: 90px; }
+th.col-code { min-width: 112px; }
+td.col-lc, td.cell-listcode { white-space: nowrap; }
 th.col-name { min-width: 140px; }
 th.col-dim { min-width: 100px; }
 th.col-fan-type { min-width: 80px; }
